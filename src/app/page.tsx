@@ -86,11 +86,19 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-semibold text-white">Dashboard</h1>
-        <p className="text-slate-400 text-sm mt-1">
-          Quality overview across all tracked systems.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-white">Dashboard</h1>
+          <p className="text-slate-400 text-sm mt-1">
+            Quality overview across all tracked systems.
+          </p>
+        </div>
+        <a
+          href="/api/export"
+          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800 shrink-0"
+        >
+          Export Full Report
+        </a>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

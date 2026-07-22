@@ -67,16 +67,32 @@ export default async function BugsPage({
 
   const systems = db.prepare("SELECT id, name FROM systems ORDER BY name").all() as System[];
 
+  const exportQuery = new URLSearchParams();
+  if (status) exportQuery.set("status", status);
+  if (severity) exportQuery.set("severity", severity);
+  if (type) exportQuery.set("type", type);
+  if (systemId) exportQuery.set("system_id", systemId);
+  if (q) exportQuery.set("q", q);
+  const exportHref = `/api/export${exportQuery.toString() ? `?${exportQuery.toString()}` : ""}`;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-white">Bugs &amp; Enhancements</h1>
-        <Link
-          href="/bugs/new"
-          className="rounded-md bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-400"
-        >
-          + New Issue
-        </Link>
+        <div className="flex items-center gap-2">
+          <a
+            href={exportHref}
+            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800"
+          >
+            Export to Excel
+          </a>
+          <Link
+            href="/bugs/new"
+            className="rounded-md bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-400"
+          >
+            + New Issue
+          </Link>
+        </div>
       </div>
 
       <form className="flex flex-wrap gap-3 rounded-lg border border-slate-800 bg-slate-900/40 p-4">
