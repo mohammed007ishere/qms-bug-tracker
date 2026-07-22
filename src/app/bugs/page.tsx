@@ -1,11 +1,12 @@
 import Link from "next/link";
 import db from "@/lib/db";
-import { formatStatus, severityColors, statusColors } from "@/lib/badges";
-import { severities, statuses } from "@/lib/validation";
+import { formatStatus, severityColors, statusColors, typeColors } from "@/lib/badges";
+import { severities, statuses, itemTypes } from "@/lib/validation";
 
 type Bug = {
   id: number;
   code: string;
+  type: string;
   title: string;
   status: string;
   severity: string;
@@ -25,6 +26,7 @@ export default async function BugsPage({
   const params = await searchParams;
   const status = typeof params.status === "string" ? params.status : "";
   const severity = typeof params.severity === "string" ? params.severity : "";
+  const type = typeof params.type === "string" ? params.type : "";
   const systemId = typeof params.system_id === "string" ? params.system_id : "";
   const q = typeof params.q === "string" ? params.q : "";
 
@@ -39,6 +41,10 @@ export default async function BugsPage({
     clauses.push("b.severity = ?");
     values.push(severity);
   }
+  if (type) {
+    clauses.push("b.type = ?");
+    values.push(type);
+  }
   if (systemId) {
     clauses.push("b.system_id = ?");
     values.push(Number(systemId));
@@ -52,7 +58,7 @@ export default async function BugsPage({
 
   const bugs = db
     .prepare(
-      `SELECT b.id, b.code, b.title, b.status, b.severity, b.priority, b.assignee, b.created_at, s.name as system_name
+      `SELECT b.id, b.code, b.type, b.title, b.status, b.severity, b.priority, b.assignee, b.created_at, s.name as system_name
        FROM bugs b JOIN systems s ON s.id = b.system_id
        ${where}
        ORDER BY b.created_at DESC`
@@ -64,12 +70,12 @@ export default async function BugsPage({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-white">Bugs</h1>
+        <h1 className="text-2xl font-semibold text-white">Bugs &amp; Enhancements</h1>
         <Link
           href="/bugs/new"
           className="rounded-md bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-400"
         >
-          + New Bug
+          + New Issue
         </Link>
       </div>
 
@@ -81,6 +87,18 @@ export default async function BugsPage({
           placeholder="Search title or code..."
           className="min-w-[200px] flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500"
         />
+        <select
+          name="type"
+          defaultValue={type}
+          className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 capitalize"
+        >
+          <option value="">All types</option>
+          {itemTypes.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
         <select
           name="status"
           defaultValue={status}
@@ -123,7 +141,7 @@ export default async function BugsPage({
         >
           Filter
         </button>
-        {(status || severity || systemId || q) && (
+        {(status || severity || type || systemId || q) && (
           <Link
             href="/bugs"
             className="rounded-md px-3 py-1.5 text-sm text-slate-400 hover:text-slate-200"
@@ -138,6 +156,7 @@ export default async function BugsPage({
           <thead className="bg-slate-900/60 text-left text-xs uppercase text-slate-400">
             <tr>
               <th className="px-4 py-3">Code</th>
+              <th className="px-4 py-3">Type</th>
               <th className="px-4 py-3">Title</th>
               <th className="px-4 py-3">System</th>
               <th className="px-4 py-3">Severity</th>
@@ -156,6 +175,13 @@ export default async function BugsPage({
                   >
                     {b.code}
                   </Link>
+                </td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-xs capitalize ${typeColors[b.type]}`}
+                  >
+                    {b.type}
+                  </span>
                 </td>
                 <td className="px-4 py-3">
                   <Link href={`/bugs/${b.id}`} className="text-slate-200 hover:text-white">
@@ -185,8 +211,8 @@ export default async function BugsPage({
             ))}
             {bugs.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                  No bugs match these filters.
+                <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                  No items match these filters.
                 </td>
               </tr>
             )}

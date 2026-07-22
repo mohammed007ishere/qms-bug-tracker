@@ -34,6 +34,7 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT NOT NULL UNIQUE,
     system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    type TEXT NOT NULL DEFAULT 'bug' CHECK (type IN ('bug','enhancement')),
     title TEXT NOT NULL,
     description TEXT,
     steps_to_reproduce TEXT,
@@ -65,6 +66,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_bugs_status ON bugs(status);
   CREATE INDEX IF NOT EXISTS idx_bug_events_bug ON bug_events(bug_id);
 `);
+
+const bugColumns = db.prepare("PRAGMA table_info(bugs)").all() as { name: string }[];
+if (!bugColumns.some((c) => c.name === "type")) {
+  db.exec(
+    `ALTER TABLE bugs ADD COLUMN type TEXT NOT NULL DEFAULT 'bug' CHECK (type IN ('bug','enhancement'))`
+  );
+}
+db.exec(`CREATE INDEX IF NOT EXISTS idx_bugs_type ON bugs(type)`);
 
 const systemCount = db.prepare("SELECT COUNT(*) as n FROM systems").get() as { n: number };
 if (systemCount.n === 0) {

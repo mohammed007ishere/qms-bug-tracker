@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
+import { generateCode } from "@/lib/codes";
 import { createBugSchema } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status");
   const severity = searchParams.get("severity");
+  const type = searchParams.get("type");
   const systemId = searchParams.get("system_id");
   const q = searchParams.get("q");
 
@@ -19,6 +21,10 @@ export async function GET(request: NextRequest) {
   if (severity) {
     clauses.push("b.severity = ?");
     params.push(severity);
+  }
+  if (type) {
+    clauses.push("b.type = ?");
+    params.push(type);
   }
   if (systemId) {
     clauses.push("b.system_id = ?");
@@ -68,11 +74,12 @@ export async function POST(request: NextRequest) {
     const result = db
       .prepare(
         `INSERT INTO bugs
-          (code, system_id, title, description, steps_to_reproduce, expected_result, actual_result, severity, priority, reporter, assignee)
-         VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          (code, system_id, type, title, description, steps_to_reproduce, expected_result, actual_result, severity, priority, reporter, assignee)
+         VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         data.system_id,
+        data.type,
         data.title,
         data.description,
         data.steps_to_reproduce,
@@ -85,12 +92,12 @@ export async function POST(request: NextRequest) {
       );
 
     const id = result.lastInsertRowid as number;
-    const code = `BUG-${String(id).padStart(4, "0")}`;
+    const code = generateCode(data.type, id);
     db.prepare("UPDATE bugs SET code = ? WHERE id = ?").run(code, id);
     db.prepare(
       `INSERT INTO bug_events (bug_id, event_type, from_status, to_status, note)
-       VALUES (?, 'created', NULL, 'open', 'Bug reported')`
-    ).run(id);
+       VALUES (?, 'created', NULL, 'open', ?)`
+    ).run(id, data.type === "enhancement" ? "Enhancement requested" : "Bug reported");
 
     return id;
   });

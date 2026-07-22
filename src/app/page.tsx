@@ -1,9 +1,10 @@
 import Link from "next/link";
 import db from "@/lib/db";
-import { formatStatus, severityColors, statusColors } from "@/lib/badges";
+import { formatStatus, severityColors, statusColors, typeColors } from "@/lib/badges";
 
 type StatusCount = { status: string; n: number };
 type SeverityCount = { severity: string; n: number };
+type TypeCount = { type: string; n: number };
 type SystemStat = {
   id: number;
   name: string;
@@ -13,6 +14,7 @@ type SystemStat = {
 type RecentBug = {
   id: number;
   code: string;
+  type: string;
   title: string;
   status: string;
   severity: string;
@@ -57,6 +59,10 @@ export default function DashboardPage() {
     )
     .all() as SeverityCount[];
 
+  const byType = db
+    .prepare("SELECT type, COUNT(*) as n FROM bugs GROUP BY type")
+    .all() as TypeCount[];
+
   const bySystem = db
     .prepare(
       `SELECT s.id, s.name,
@@ -68,7 +74,7 @@ export default function DashboardPage() {
 
   const recentBugs = db
     .prepare(
-      `SELECT b.id, b.code, b.title, b.status, b.severity, b.created_at, s.name as system_name
+      `SELECT b.id, b.code, b.type, b.title, b.status, b.severity, b.created_at, s.name as system_name
        FROM bugs b JOIN systems s ON s.id = b.system_id
        ORDER BY b.created_at DESC LIMIT 8`
     )
@@ -76,6 +82,7 @@ export default function DashboardPage() {
 
   const statusMap = Object.fromEntries(byStatus.map((s) => [s.status, s.n]));
   const severityMap = Object.fromEntries(bySeverity.map((s) => [s.severity, s.n]));
+  const typeMap = Object.fromEntries(byType.map((t) => [t.type, t.n]));
 
   return (
     <div className="space-y-10">
@@ -87,7 +94,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Total Bugs" value={totalBugs} />
+        <StatCard label="Total Items" value={totalBugs} />
         <StatCard label="Open" value={openBugs} accent="text-blue-400" />
         <StatCard label="Critical (Open)" value={criticalOpen} accent="text-red-400" />
         <StatCard label="Resolved / Closed" value={resolvedBugs} accent="text-emerald-400" />
@@ -109,6 +116,22 @@ export default function DashboardPage() {
                 </div>
               )
             )}
+          </div>
+        </section>
+
+        <section className="rounded-lg border border-slate-800 bg-slate-900/40 p-5">
+          <h2 className="font-medium text-slate-200 mb-4">By Type</h2>
+          <div className="space-y-2">
+            {["bug", "enhancement"].map((type) => (
+              <div key={type} className="flex items-center justify-between text-sm">
+                <span
+                  className={`inline-block rounded-full border px-2 py-0.5 text-xs capitalize ${typeColors[type]}`}
+                >
+                  {type}
+                </span>
+                <span className="text-slate-300">{typeMap[type] ?? 0}</span>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -167,6 +190,11 @@ export default function DashboardPage() {
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-slate-500 text-xs hidden sm:inline">{b.system_name}</span>
                 <span
+                  className={`rounded-full border px-2 py-0.5 text-xs capitalize ${typeColors[b.type]}`}
+                >
+                  {b.type}
+                </span>
+                <span
                   className={`rounded-full border px-2 py-0.5 text-xs capitalize ${severityColors[b.severity]}`}
                 >
                   {b.severity}
@@ -180,7 +208,7 @@ export default function DashboardPage() {
             </Link>
           ))}
           {recentBugs.length === 0 && (
-            <p className="text-slate-500 text-sm py-3">No bugs reported yet.</p>
+            <p className="text-slate-500 text-sm py-3">No items reported yet.</p>
           )}
         </div>
       </section>

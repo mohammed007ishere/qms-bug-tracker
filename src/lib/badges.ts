@@ -1,3 +1,8 @@
+export const typeColors: Record<string, string> = {
+  bug: "bg-red-500/15 text-red-400 border-red-500/30",
+  enhancement: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
+};
+
 export const severityColors: Record<string, string> = {
   critical: "bg-red-500/15 text-red-400 border-red-500/30",
   high: "bg-orange-500/15 text-orange-400 border-orange-500/30",

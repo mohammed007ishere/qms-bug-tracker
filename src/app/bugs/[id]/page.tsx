@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
 import db from "@/lib/db";
 import { deleteBugAction, updateBugAction } from "@/lib/actions";
-import { formatStatus, severityColors, statusColors } from "@/lib/badges";
-import { severities, priorities, statuses } from "@/lib/validation";
+import { formatStatus, severityColors, statusColors, typeColors } from "@/lib/badges";
+import { severities, priorities, statuses, itemTypes } from "@/lib/validation";
 
 type Bug = {
   id: number;
   code: string;
+  type: string;
   system_id: number;
   system_name: string;
   title: string;
@@ -70,6 +71,11 @@ export default async function BugDetailPage({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span
+            className={`rounded-full border px-2.5 py-1 text-xs capitalize ${typeColors[bug.type]}`}
+          >
+            {bug.type}
+          </span>
+          <span
             className={`rounded-full border px-2.5 py-1 text-xs capitalize ${severityColors[bug.severity]}`}
           >
             {bug.severity}
@@ -105,7 +111,7 @@ export default async function BugDetailPage({
                             e.to_status ?? ""
                           )}`
                         : e.event_type === "created"
-                          ? "Bug created"
+                          ? `${bug.type === "enhancement" ? "Enhancement" : "Bug"} created`
                           : "Comment"}
                     </span>
                     <span className="text-slate-500 text-xs">
@@ -124,7 +130,22 @@ export default async function BugDetailPage({
             action={boundUpdate}
             className="space-y-4 rounded-lg border border-slate-800 bg-slate-900/40 p-5"
           >
-            <h2 className="font-medium text-slate-200">Update Bug</h2>
+            <h2 className="font-medium text-slate-200">Update Issue</h2>
+
+            <FormField label="Type" htmlFor="type">
+              <select
+                id="type"
+                name="type"
+                defaultValue={bug.type}
+                className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 capitalize"
+              >
+                {itemTypes.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </FormField>
 
             <FormField label="Status" htmlFor="status">
               <select
@@ -245,7 +266,7 @@ export default async function BugDetailPage({
               type="submit"
               className="w-full rounded-md border border-red-900 bg-red-950/40 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-950"
             >
-              Delete Bug
+              Delete
             </button>
           </form>
         </aside>

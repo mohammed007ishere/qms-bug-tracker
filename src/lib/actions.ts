@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import db from "@/lib/db";
+import { generateCode } from "@/lib/codes";
 import {
   createBugSchema,
   createSystemSchema,
@@ -21,11 +22,12 @@ export async function createBugAction(formData: FormData) {
     const result = db
       .prepare(
         `INSERT INTO bugs
-          (code, system_id, title, description, steps_to_reproduce, expected_result, actual_result, severity, priority, reporter, assignee)
-         VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          (code, system_id, type, title, description, steps_to_reproduce, expected_result, actual_result, severity, priority, reporter, assignee)
+         VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         data.system_id,
+        data.type,
         data.title,
         data.description,
         data.steps_to_reproduce,
@@ -37,12 +39,12 @@ export async function createBugAction(formData: FormData) {
         data.assignee
       );
     const id = result.lastInsertRowid as number;
-    const code = `BUG-${String(id).padStart(4, "0")}`;
+    const code = generateCode(data.type, id);
     db.prepare("UPDATE bugs SET code = ? WHERE id = ?").run(code, id);
     db.prepare(
       `INSERT INTO bug_events (bug_id, event_type, from_status, to_status, note)
-       VALUES (?, 'created', NULL, 'open', 'Bug reported')`
-    ).run(id);
+       VALUES (?, 'created', NULL, 'open', ?)`
+    ).run(id, data.type === "enhancement" ? "Enhancement requested" : "Bug reported");
     return id;
   });
 

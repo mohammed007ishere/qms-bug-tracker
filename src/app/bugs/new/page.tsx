@@ -1,22 +1,43 @@
 import db from "@/lib/db";
 import { createBugAction } from "@/lib/actions";
-import { severities, priorities } from "@/lib/validation";
+import { severities, priorities, itemTypes } from "@/lib/validation";
 
 type System = { id: number; name: string };
 
-export default function NewBugPage() {
+export default async function NewBugPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const defaultType = params.type === "enhancement" ? "enhancement" : "bug";
   const systems = db.prepare("SELECT id, name FROM systems ORDER BY name").all() as System[];
 
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Report a Bug</h1>
+        <h1 className="text-2xl font-semibold text-white">Report an Issue</h1>
         <p className="text-slate-400 text-sm mt-1">
-          Log a new defect for tracking through resolution.
+          Log a new bug or enhancement request for tracking through resolution.
         </p>
       </div>
 
       <form action={createBugAction} className="space-y-5">
+        <Field label="Type" htmlFor="type">
+          <select
+            id="type"
+            name="type"
+            defaultValue={defaultType}
+            className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 capitalize"
+          >
+            {itemTypes.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </Field>
+
         <Field label="System" htmlFor="system_id">
           <select
             id="system_id"
@@ -137,7 +158,7 @@ export default function NewBugPage() {
           type="submit"
           className="rounded-md bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-400"
         >
-          Submit Bug
+          Submit
         </button>
       </form>
     </div>

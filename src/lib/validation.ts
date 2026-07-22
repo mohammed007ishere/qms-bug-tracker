@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export const itemTypes = ["bug", "enhancement"] as const;
 export const severities = ["critical", "high", "medium", "low"] as const;
 export const priorities = ["urgent", "high", "medium", "low"] as const;
 export const statuses = [
@@ -13,6 +14,7 @@ export const statuses = [
 
 export const createBugSchema = z.object({
   system_id: z.coerce.number().int().positive(),
+  type: z.enum(itemTypes).default("bug"),
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(200),
   description: z.string().trim().max(5000).optional().default(""),
   steps_to_reproduce: z.string().trim().max(5000).optional().default(""),
@@ -25,6 +27,7 @@ export const createBugSchema = z.object({
 });
 
 export const updateBugSchema = z.object({
+  type: z.enum(itemTypes).optional(),
   title: z.string().trim().min(3).max(200).optional(),
   description: z.string().trim().max(5000).optional(),
   steps_to_reproduce: z.string().trim().max(5000).optional(),

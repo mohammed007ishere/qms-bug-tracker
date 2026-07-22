@@ -48,7 +48,7 @@ export default function RootLayout({
                 href="/bugs/new"
                 className="rounded-md bg-indigo-500 px-3 py-1 font-medium text-white hover:bg-indigo-400"
               >
-                + New Bug
+                + New Issue
               </Link>
             </nav>
           </div>
