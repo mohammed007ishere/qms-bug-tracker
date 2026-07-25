@@ -31,10 +31,21 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type");
   const systemId = searchParams.get("system_id");
   const q = searchParams.get("q");
+  const idsParam = searchParams.get("ids");
+  const ids = idsParam
+    ? idsParam
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n > 0)
+    : [];
 
   const clauses: string[] = [];
   const values: (string | number)[] = [];
 
+  if (ids.length) {
+    clauses.push(`b.id IN (${ids.map(() => "?").join(",")})`);
+    values.push(...ids);
+  }
   if (status) {
     clauses.push("b.status = ?");
     values.push(status);
